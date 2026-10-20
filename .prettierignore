@@ -1,0 +1,5 @@
+node_modules
+dist
+android
+public
+docs/implementation-plan.md

@@ -1,14 +1,14 @@
 {
   "name": "signtalk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/build-sw.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -18,7 +18,12 @@
     "android:open": "cap open android",
     "android:run": "npm run android:sync && cap run android",
     "server:dev": "wrangler dev",
-    "server:deploy": "npm run build && wrangler deploy"
+    "server:deploy": "npm run build && wrangler deploy",
+    "test:api:local": "wrangler d1 migrations apply signtalk-db --local && node scripts/api-smoke.mjs",
+    "db:local": "wrangler d1 migrations apply signtalk-db --local",
+    "db:remote": "wrangler d1 migrations apply signtalk-db --remote",
+    "format": "prettier --write src server tests scripts *.ts *.json *.jsonc",
+    "test:offline": "npm run build && playwright test -c playwright.offline.config.ts"
   },
   "dependencies": {
     "@capacitor-community/text-to-speech": "8.0.2",
@@ -42,6 +47,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
+    "prettier": "3.9.10",
     "typescript": "5.9.3",
     "vite": "7.3.7",
     "vitest": "3.2.7",

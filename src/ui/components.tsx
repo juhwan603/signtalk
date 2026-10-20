@@ -7,7 +7,7 @@ export const categoryNames:Record<Category,{ko:string;en:string}>={food:{ko:'음
 export function Speak({text,compact=false}:{text:string;compact?:boolean}){const {t,notify}=useApp();return <button className={compact?'icon-button':'soft-button'} aria-label={t(`${text} 발음 듣기`,`Listen to ${text}`)} onClick={()=>void services.speech.speak(text).catch(()=>notify('한국어 음성을 재생할 수 없어요. 기기의 한국어 TTS 음성을 설치해 주세요.','Korean speech is unavailable. Install a Korean text-to-speech voice on your device.'))}><Volume2 size={18}/>{!compact&&t('발음 듣기','Listen')}</button>;}
 export function Modal({title,close,children}:{title:string;close:()=>void;children:ReactNode}){
  const ref=useRef<HTMLDialogElement>(null);const {t}=useApp();
- useEffect(()=>{const d=ref.current!;d.showModal();return()=>d.close();},[]);
+ useEffect(()=>{const d=ref.current!;if(!d.open)d.showModal();},[]);
  return <dialog ref={ref} className="modal" onCancel={close} onClose={close} onClick={e=>{if(e.target===e.currentTarget)close();}} aria-label={title}><div className="modal-inner"><div className="modal-heading"><h2>{title}</h2><button className="icon-button" aria-label={t('닫기','Close')} onClick={close}><X/></button></div>{children}</div></dialog>;
 }
 export function SignDetail({sign,close}:{sign:Sign;close:()=>void}){

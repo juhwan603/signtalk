@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 async function start(page:import('@playwright/test').Page){await page.goto('/');await page.getByRole('button',{name:'Let’s explore',exact:true}).click();await expect(page.getByTestId('sign-card')).toBeVisible();}
 test('onboarding, detail, swipe button, persistence, Korean UI',async({page})=>{
- await start(page);await page.getByTestId('sign-card').click();await expect(page.getByRole('dialog')).toBeVisible();await expect(page.getByText('restaurant',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Close',exact:true}).click();
+ await start(page);await page.getByTestId('sign-card').click();await expect(page.getByRole('dialog')).toBeVisible();await expect(page.getByRole('heading',{name:'restaurant',exact:true})).toBeVisible();await page.getByRole('button',{name:'Close',exact:true}).click();
  await page.getByRole('button',{name:'Study again',exact:true}).click();await expect(page.getByTestId('sign-card')).not.toContainText('식당');
  await page.reload();await expect(page.getByTestId('sign-card')).not.toContainText('식당');await page.getByRole('link',{name:'My journey',exact:true}).click();
  await page.getByLabel('App language').selectOption('ko');await expect(page.getByRole('heading',{name:'나의 학습 여정'})).toBeVisible();

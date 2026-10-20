@@ -1,0 +1,12 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE IF NOT EXISTS Signs (id TEXT PRIMARY KEY, text TEXT NOT NULL, category TEXT NOT NULL, level INTEGER NOT NULL, image TEXT NOT NULL, content TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS SignTranslations (sign_id TEXT NOT NULL REFERENCES Signs(id), language TEXT NOT NULL, meaning TEXT NOT NULL, culture TEXT NOT NULL, PRIMARY KEY(sign_id,language));
+CREATE TABLE IF NOT EXISTS Vocabulary (sign_id TEXT NOT NULL REFERENCES Signs(id), word TEXT NOT NULL, meaning_ko TEXT NOT NULL, meaning_en TEXT NOT NULL, PRIMARY KEY(sign_id,word));
+CREATE TABLE IF NOT EXISTS Sessions (token_hash TEXT PRIMARY KEY, device_id TEXT UNIQUE NOT NULL, expires_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS LearningProgress (device_id TEXT NOT NULL, sign_id TEXT NOT NULL REFERENCES Signs(id), data TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(device_id,sign_id));
+CREATE VIEW IF NOT EXISTS Reviews AS SELECT device_id,sign_id,json_extract(data,'$.nextReview') AS next_review,data FROM LearningProgress WHERE json_extract(data,'$.nextReview') IS NOT NULL;
+CREATE TABLE IF NOT EXISTS Discoveries (device_id TEXT NOT NULL, normalized_text TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(device_id,normalized_text));
+CREATE TABLE IF NOT EXISTS Missions (id TEXT PRIMARY KEY, target INTEGER NOT NULL);
+INSERT OR IGNORE INTO Missions VALUES ('food-reader',3),('cafe-explorer',2),('open-finder',1),('word-hunter',5);
+CREATE TABLE IF NOT EXISTS OcrUsage (day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS sessions_expiry ON Sessions(expires_at);

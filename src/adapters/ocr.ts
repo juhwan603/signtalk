@@ -1,9 +1,11 @@
+import { Capacitor } from '@capacitor/core';
 import type { OcrReader } from '../domain/ports';
 export class RemoteOcrReader implements OcrReader {
   async read(image: string, consent: boolean) {
     if (!navigator.onLine) throw new Error('OFFLINE');
     if (!consent) throw new Error('CONSENT_REQUIRED');
     const base = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+    if (Capacitor.isNativePlatform() && !base) throw new Error('NOT_CONFIGURED');
     if (
       base &&
       !/^https:\/\//.test(base) &&
@@ -25,8 +27,8 @@ export class RemoteOcrReader implements OcrReader {
       text?: string;
       error?: string;
     };
-    if (!response.ok) throw new Error(body.error ?? 'OCR_FAILED');
-    if (!body.text?.trim()) throw new Error('NO_TEXT');
+    if (!response.ok || body.error) throw new Error(body.error ?? 'OCR_FAILED');
+    if (typeof body.text !== 'string' || !body.text.trim()) throw new Error('NO_TEXT');
     return body.text.trim().slice(0, 500);
   }
 }

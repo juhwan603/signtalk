@@ -19,7 +19,7 @@ import { Profile } from './Profile';
 import { Detective } from './Detective';
 import { rememberRestoredPhoto } from '../adapters/photos';
 import '../style.css';
-const routes = ['learn', 'detective', 'quiz', 'collection', 'profile'] as const;
+const routes = ['learn', 'translate', 'quiz', 'collection', 'profile'] as const;
 type Route = (typeof routes)[number];
 function Onboarding() {
   const { state, t, update } = useApp();
@@ -116,7 +116,8 @@ function Onboarding() {
 function Shell() {
   const { state, t } = useApp();
   const readRoute = (): Route => {
-    const r = location.hash.slice(1);
+    const raw = location.hash.slice(1).split('/')[0];
+    const r = raw === 'detective' ? 'translate' : raw;
     return routes.includes(r as Route) ? (r as Route) : 'learn';
   };
   const [route, setRoute] = useState<Route>(readRoute),
@@ -146,7 +147,7 @@ function Shell() {
     const restore = NativeApp.addListener('appRestoredResult', (event) => {
       if (event.pluginId === 'Camera' && event.success && event.data?.webPath) {
         rememberRestoredPhoto(event.data.webPath);
-        location.hash = 'detective';
+        location.hash = 'translate';
       }
     });
     const listener = NativeApp.addListener('backButton', () => {
@@ -164,9 +165,9 @@ function Shell() {
   const icons = [BookOpen, Camera, Compass, Layers, UserRound],
     labels = [
       t('학습', 'Learn'),
-      t('간판 탐정', 'Detective'),
+      t('간판 번역', 'Translate'),
       t('퀴즈', 'Quiz'),
-      t('도감', 'Collection'),
+      t('내 단어장', 'Wordbook'),
       t('나의 기록', 'My journey'),
     ];
   return (
@@ -220,7 +221,7 @@ function Shell() {
             <WifiOff size={17} />
             {t(
               '오프라인 학습 중 · 사진 인식은 연결 후 이용해 주세요.',
-              'Learning offline · Reconnect to recognize new photos.',
+              'Learning offline · Reconnect for photo recognition and AI translation.',
             )}
           </div>
         )}

@@ -138,9 +138,15 @@ export function Quiz() {
               <span style={{ width: `${(index / questions.length) * 100}%` }} />
             </div>
             <div className="quiz-image">
-              <img src={sign.image} alt={sign.text} />
+              {sign.image ? (
+                <img src={sign.image} alt={sign.text} />
+              ) : (
+                <div className="personal-sign-art">{sign.text}</div>
+              )}
               <span className="image-tag">
-                {t('연습용 재현 간판', 'Illustrated practice sign')}
+                {sign.personal
+                  ? t('내 단어장', 'My wordbook')
+                  : t('연습용 재현 간판', 'Illustrated practice sign')}
               </span>
             </div>
             <h2>{t('이 간판은 무슨 뜻일까요?', 'What does this sign mean?')}</h2>
@@ -155,7 +161,7 @@ export function Quiz() {
                     onClick={() => void answer(id)}
                   >
                     <span>{String.fromCharCode(65 + i)}</span>
-                    <strong>{option.meaning[language]}</strong>
+                    <strong>{option.meaning[language] || option.meaning.en}</strong>
                     {chosen && id === q.correctId ? (
                       <Check size={20} />
                     ) : chosen && id === chosen ? (

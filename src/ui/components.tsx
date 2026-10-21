@@ -1,8 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Volume2, X, ArrowUpRight } from 'lucide-react';
 import type { Sign, Category } from '../domain/types';
 import { useApp } from './context';
 import { services } from '../application/services';
+import { WordEditor, SourceLabel } from './WordEditor';
+import { personalId } from '../domain/wordbook';
 export const categoryNames: Record<Category, { ko: string; en: string }> = {
   food: { ko: '음식점', en: 'Food' },
   cafe: { ko: '카페', en: 'Cafés' },
@@ -70,40 +72,74 @@ export function Modal({
     </dialog>
   );
 }
-export function SignDetail({ sign, close }: { sign: Sign; close: () => void }) {
-  const { t, language } = useApp();
+export function SignDetail({ sign: selected, close }: { sign: Sign; close: () => void }) {
+  const { state, signs, t, language } = useApp();
+  const [editing, setEditing] = useState(false);
+  const sign = signs.find((s) => s.id === selected.id) ?? selected;
+  const entry = state.collection.find((c) => personalId(c) === sign.id);
   return (
-    <Modal title={t('간판 해설', 'Behind the sign')} close={close}>
-      <img className="detail-image" src={sign.image} alt={sign.text} />
-      <div className="detail-title">
-        <div>
-          <span className="eyebrow">{categoryNames[sign.category][language]}</span>
-          <h2>{sign.text}</h2>
-          <p className="roman">{sign.romanization}</p>
-        </div>
-        <Speak text={sign.text} compact />
-      </div>
-      <h3 className="translation">{sign.meaning[language]}</h3>
-      <div className="word-list">
-        {sign.vocabulary.map((v) => (
-          <div key={v.word}>
-            <strong>{v.word}</strong>
-            <span>{v.meaning[language]}</span>
+    <Modal
+      title={
+        editing ? t('내 설명으로 수정', 'Make it your own') : t('간판 해설', 'Behind the sign')
+      }
+      close={close}
+    >
+      {editing ? (
+        <>
+          <WordEditor entry={entry} sign={sign} onDone={() => setEditing(false)} />
+          <button className="text-link" onClick={() => setEditing(false)}>
+            {t('편집 취소', 'Cancel editing')}
+          </button>
+        </>
+      ) : (
+        <>
+          {sign.image ? (
+            <img className="detail-image" src={sign.image} alt={sign.text} />
+          ) : (
+            <div className="personal-sign-art detail-image">{sign.text}</div>
+          )}
+          <div className="detail-title">
+            <div>
+              <span className="eyebrow">{categoryNames[sign.category][language]}</span>
+              <h2>{sign.text}</h2>
+              <p className="roman">{sign.romanization}</p>
+            </div>
+            <Speak text={sign.text} compact />
           </div>
-        ))}
-      </div>
-      <details className="culture" open>
-        <summary>{t('한국에서는 이렇게 사용해요', 'A little cultural context')}</summary>
-        <p>{sign.culture[language]}</p>
-      </details>
-      <div className="phrase">
-        <span className="eyebrow">{t('이럴 때, 한국어 한마디', 'TRY SAYING THIS')}</span>
-        <div>
-          <h3>{sign.phrase.ko}</h3>
-          <Speak text={sign.phrase.ko} compact />
-        </div>
-        <p>{sign.phrase.en}</p>
-      </div>
+          <SourceLabel entry={entry} />
+          <h3 className="translation">{sign.meaning[language] || sign.meaning.en}</h3>
+          {sign.explanation && (
+            <p className="simple-explanation">
+              {sign.explanation[language] || sign.explanation.en}
+            </p>
+          )}
+          <div className="word-list">
+            {sign.vocabulary.map((v, i) => (
+              <div key={i}>
+                <strong>{v.word}</strong>
+                <span>{v.meaning[language] || v.meaning.en}</span>
+              </div>
+            ))}
+          </div>
+          <details className="culture" open>
+            <summary>{t('한국에서는 이렇게 사용해요', 'A little cultural context')}</summary>
+            <p>{sign.culture[language] || sign.culture.en}</p>
+          </details>
+          {sign.phrase.ko && (
+            <div className="phrase">
+              <span className="eyebrow">{t('이럴 때, 한국어 한마디', 'TRY SAYING THIS')}</span>
+              <div>
+                <h3>{sign.phrase.ko}</h3>
+                <Speak text={sign.phrase.ko} compact />
+              </div>
+              <p>{sign.phrase.en}</p>
+            </div>
+          )}
+          <button className="primary wide" onClick={() => setEditing(true)}>
+            {t('번역·설명 수정', 'Edit translation & explanation')}
+          </button>
+        </>
+      )}
     </Modal>
   );
 }

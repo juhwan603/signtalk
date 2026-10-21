@@ -3,6 +3,7 @@ import type { State, Lang, Sign } from '../domain/types';
 import { services } from '../application/services';
 import { newState } from '../application/state';
 import { withBadges } from '../domain/learning';
+import { effectiveSigns } from '../domain/wordbook';
 type Updater = (state: State) => State;
 interface Store {
   state: State;
@@ -56,7 +57,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const task = queue.current
       .catch(() => {})
       .then(async () => {
-        const next = withBadges(fn(ref.current!), services.signs.all());
+        const changed = fn(ref.current!);
+        const next = withBadges(changed, effectiveSigns(changed, services.signs.all()));
         await services.progress.save(next);
         ref.current = next;
         setState(next);
@@ -118,7 +120,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         state,
-        signs: services.signs.all(),
+        signs: effectiveSigns(state, services.signs.all()),
         update,
         notify: (ko, en) => setToast(language === 'ko' ? ko : en),
         t: (ko, en) => (language === 'ko' ? ko : en),

@@ -20,3 +20,11 @@
 - CI actions: https://github.com/actions/checkout, https://github.com/actions/setup-node, https://github.com/actions/setup-java, https://github.com/actions/upload-artifact
 
 설치 버전은 `package-lock.json`과 Android Gradle 파일을 기준으로 합니다. 원본 강의자료 자체를 별도로 열람하거나 참조한 것으로 표시하지 않습니다. 이번 구현의 입력은 첨부된 텍스트 계획서입니다.
+
+## v0.3.0 AI 번역 구현 확인 자료 (2026-10-21)
+
+- Gemini 구조화 출력 및 REST responseFormat: https://ai.google.dev/gemini-api/docs/generate-content/structured-output
+- generateContent REST 레퍼런스: https://ai.google.dev/api/generate-content
+- 기본 모델과 구조화 출력 지원: https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite
+
+API 계약 구현에 참고했습니다. 실제 키를 통한 호출/번역 품질 검증 결과를 뜻하지 않습니다. 기존 30개 원본 콘텐츠·이미지·라이선스는 변경하지 않았습니다.

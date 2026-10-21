@@ -7,6 +7,7 @@ function database() {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync('server/migrations/0001_initial.sql', 'utf8'));
   db.exec(readFileSync('server/migrations/0002_catalog.sql', 'utf8'));
+  db.exec(readFileSync('server/migrations/0003_translation_usage.sql', 'utf8'));
   const wrap = (sql: string, values: any[] = []): any => ({
     bind: (...v: any[]) => wrap(sql, v),
     first: async () => db.prepare(sql).get(...values) ?? null,
@@ -107,6 +108,43 @@ describe('database-backed API integration', () => {
         Response.json({ responses: [{ fullTextAnnotation: { text: '식당' } }] });
       expect((await handleRequest(request(), env, upstream)).status).toBe(200);
       expect((await handleRequest(request(), env, upstream)).status).toBe(429);
+    } finally {
+      db.close();
+    }
+  });
+  it('consumes translation budget on upstream failures without storing text', async () => {
+    const db = database(),
+      env: Env = {
+        DB: db.DB,
+        RATE_LIMITER: { limit: async () => ({ success: true }) },
+        TRANSLATION_ENABLED: 'true',
+        TRANSLATION_DAILY_LIMIT: '1',
+        GEMINI_API_KEY: 'test',
+      };
+    const request = () =>
+      new Request('https://test.example/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: '새로운 간판', consent: true }),
+      });
+    try {
+      expect(
+        (await handleRequest(request(), env, async () => new Response('down', { status: 503 })))
+          .status,
+      ).toBe(502);
+      expect(
+        (
+          await handleRequest(request(), env, async () => {
+            throw new Error('must not call');
+          })
+        ).status,
+      ).toBe(429);
+      expect(
+        ((await db.DB.prepare('SELECT requests FROM TranslationUsage').first()) as any).requests,
+      ).toBe(1);
+      expect(
+        ((await db.DB.prepare('SELECT COUNT(*) AS n FROM Discoveries').first()) as any).n,
+      ).toBe(0);
     } finally {
       db.close();
     }

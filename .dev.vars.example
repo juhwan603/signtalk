@@ -1,3 +1,6 @@
 # Copy to .dev.vars locally. Never commit actual secrets.
 # GOOGLE_VISION_API_KEY=your-server-only-key
 # Set OCR_ENABLED in wrangler.jsonc to true only after setting key and budgets.
+
+# GEMINI_API_KEY=your-server-only-gemini-key
+# Enable TRANSLATION_ENABLED in wrangler.jsonc after configuring its key and budget.

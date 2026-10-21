@@ -1,0 +1,14 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+✔ Copying web assets from dist to android/app/src/main/assets/public in 11.55ms
+✔ Creating capacitor.config.json in android/app/src/main/assets in 1.13ms
+✔ copy android in 28.83ms
+✔ Updating Android plugins in 2.62ms
+[info] Found 6 Capacitor plugins for android:
+       @capacitor-community/text-to-speech@8.0.2
+       @capacitor/app@8.1.2
+       @capacitor/camera@8.2.6
+       @capacitor/filesystem@8.1.5
+       @capacitor/preferences@8.0.1
+       @capacitor/share@8.0.3
+✔ update android in 44.78ms
+[info] Sync finished in 0.092s

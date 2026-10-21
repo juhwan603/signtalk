@@ -35,6 +35,17 @@ try {
   }
   if (!ready) throw new Error('Local Worker did not start\n' + logs);
   assert.equal((await call('/api/signs')).data.signs.length, 30);
+  const health = (await call('/api/health')).data;
+  assert.equal(typeof health.translationConfigured, 'boolean');
+  assert.equal(
+    (await call('/api/translate', 'POST', { text: '자전거 수리', consent: false })).status,
+    400,
+  );
+  if (!health.translationConfigured)
+    assert.equal(
+      (await call('/api/translate', 'POST', { text: '자전거 수리', consent: true })).status,
+      503,
+    );
   const { data: a, status } = await call('/api/session', 'POST');
   assert.equal(status, 201);
   const { data: b } = await call('/api/session', 'POST');

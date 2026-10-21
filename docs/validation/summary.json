@@ -1,0 +1,13 @@
+{
+  "version": "0.3.0",
+  "versionCode": 2,
+  "apkBytes": 9770140,
+  "apkSHA256": "9deaa2657d6f71187b6ab17ca2e959acb9f5f8d674c12d134557df6df7ba28ff",
+  "unitApiSqliteTests": 38,
+  "mobileBrowserTests": 14,
+  "offlineBrowserTests": 2,
+  "physicalDeviceTested": false,
+  "liveVisionGeminiTested": false,
+  "workerDeployed": false,
+  "oldApkSignatureCompatible": false
+}

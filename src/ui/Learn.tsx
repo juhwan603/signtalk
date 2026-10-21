@@ -15,20 +15,25 @@ import type { Category, Sign } from '../domain/types';
 export function Learn() {
   const { state, signs, t, language, update, now, notify } = useApp();
   const [category, setCategory] = useState<Category | 'all'>('all'),
-    [mode, setMode] = useState<'learn' | 'travel' | 'review'>('learn'),
+    [mode, setMode] = useState<'learn' | 'travel' | 'review' | 'personal'>(
+      location.hash.endsWith('/personal') ? 'personal' : 'learn',
+    ),
     [detail, setDetail] = useState<Sign | null>(null),
     [busy, setBusy] = useState(false),
     [drag, setDrag] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null),
     swiped = useRef(false),
     lock = useRef(false);
-  const due = dueReviews(state.progress, now).map((p) => p.signId);
+  const due = dueReviews(state.progress, now)
+    .map((p) => p.signId)
+    .filter((id) => signs.some((s) => s.id === id));
   const deck = useMemo(
     () =>
       signs.filter(
         (s) =>
           (mode === 'review' ? due.includes(s.id) : s.level <= state.settings.level) &&
           (mode !== 'travel' || s.essential) &&
+          (mode !== 'personal' || !!s.personal) &&
           (category === 'all' || s.category === category),
       ),
     [signs, mode, category, state.settings.level, due.join(',')],
@@ -72,12 +77,12 @@ export function Learn() {
         action={
           <span className="count-pill">
             <Sparkles size={16} />
-            {totalLearned} / 30
+            {totalLearned} / {signs.length}
           </span>
         }
       />
       <div className="mode-tabs" aria-label={t('학습 모드', 'Study mode')}>
-        {(['learn', 'travel', 'review'] as const).map((m) => (
+        {(['learn', 'travel', 'review', 'personal'] as const).map((m) => (
           <button
             key={m}
             className={mode === m ? 'active' : ''}
@@ -90,7 +95,9 @@ export function Learn() {
               ? t('간판 학습', 'Discover')
               : m === 'travel'
                 ? t('여행 필수', 'Travel essentials')
-                : t(`복습 ${due.length}`, `Review ${due.length}`)}
+                : m === 'personal'
+                  ? t('내 단어장', 'My words')
+                  : t(`복습 ${due.length}`, `Review ${due.length}`)}
           </button>
         ))}
       </div>
@@ -200,9 +207,15 @@ export function Learn() {
                 }}
               >
                 <div className="sign-art">
-                  <img src={sign.image} alt={sign.text} draggable={false} />
+                  {sign.image ? (
+                    <img src={sign.image} alt={sign.text} draggable={false} />
+                  ) : (
+                    <div className="personal-sign-art">{sign.text}</div>
+                  )}
                   <span className="image-tag">
-                    {t('연습용 재현 간판', 'Illustrated practice sign')}
+                    {sign.personal
+                      ? t('내 단어장', 'My wordbook')
+                      : t('연습용 재현 간판', 'Illustrated practice sign')}
                   </span>
                   {Math.abs(drag) > 40 && (
                     <span className={`swipe-label ${drag > 0 ? 'yes' : 'no'}`}>
@@ -305,13 +318,13 @@ export function Learn() {
           <button
             className="aside-link"
             onClick={() => {
-              location.hash = 'detective';
+              location.hash = 'translate';
             }}
           >
             <Compass size={24} />
             <span>
               <strong>{t('거리에서 발견했나요?', 'Spotted something outside?')}</strong>
-              <small>{t('내 사진으로 간판 탐정 시작', 'Try the sign detective')}</small>
+              <small>{t('내 사진으로 번역·저장', 'Translate and save a sign')}</small>
             </span>
             <ArrowUpRightIcon />
           </button>

@@ -1,3 +1,4 @@
+import type { Translation, TranslationOrigin } from './translation';
 export type Lang = 'ko' | 'en';
 export type Category = 'food' | 'cafe' | 'shopping' | 'transport' | 'daily';
 export type Level = 1 | 2 | 3;
@@ -7,6 +8,8 @@ export interface Sign {
   text: string;
   romanization: string;
   meaning: LocalText;
+  explanation?: LocalText;
+  personal?: boolean;
   category: Category;
   level: Level;
   essential: boolean;
@@ -31,6 +34,11 @@ export interface CollectionEntry {
   createdAt: string;
   source: 'photo' | 'manual';
   photo?: string;
+  baseSignId?: string;
+  content?: Translation;
+  original?: Translation;
+  origin?: TranslationOrigin;
+  updatedAt?: string;
 }
 export interface QuizResult {
   id: string;
@@ -40,7 +48,7 @@ export interface QuizResult {
   createdAt: string;
 }
 export interface State {
-  version: 1;
+  version: 2;
   deviceId: string;
   onboarded: boolean;
   settings: { language: Lang; level: Level; largeText: boolean; reducedMotion: boolean };

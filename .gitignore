@@ -15,3 +15,5 @@ android/local.properties
 android/**/build/
 *.keystore
 *.jks
+android/.kotlin/
+!docs/validation/*.log

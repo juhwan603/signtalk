@@ -1,0 +1,22 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+
+
+
+ ⛅️ wrangler 4.151.3
+────────────────────
+✨ Read 50 files from the assets directory /workspace/scratch/a8366e210f84/v03-work/signtalk/dist
+Total Upload: 817.67 KiB / gzip: 132.01 KiB
+Your Worker has access to the following bindings:
+Binding                                                                       Resource                  
+env.DB (signtalk-db)                                                          D1 Database               
+env.RATE_LIMITER (10 requests/60s)                                            Rate Limit                
+env.ASSETS                                                                    Assets                    
+env.ALLOWED_ORIGINS ("https://localhost,http://localhost:51...")              Environment Variable      
+env.OCR_ENABLED ("false")                                                     Environment Variable      
+env.OCR_DAILY_LIMIT ("100")                                                   Environment Variable      
+env.TRANSLATION_ENABLED ("false")                                             Environment Variable      
+env.TRANSLATION_DAILY_LIMIT ("100")                                           Environment Variable      
+env.TRANSLATION_MODEL ("gemini-3.5-flash-lite")                               Environment Variable      
+
+--dry-run: exiting now.

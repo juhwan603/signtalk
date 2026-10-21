@@ -1,0 +1,59 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> signtalk@0.3.0 check
+> npm run test && npm run build
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> signtalk@0.3.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/scratch/a8366e210f84/v03-work/signtalk
+
+ ✓ tests/learning.test.ts (9 tests) 10ms
+ ✓ tests/api.test.ts (9 tests) 38ms
+ ✓ tests/adapters.test.ts (2 tests) 9ms
+ ✓ tests/database.test.ts (3 tests) 56ms
+ ✓ tests/translation.test.ts (5 tests) 53ms
+ ✓ tests/wordbook.test.ts (10 tests) 25ms
+
+ Test Files  6 passed (6)
+      Tests  38 passed (38)
+   Start at  21:54:44
+   Duration  496ms (transform 422ms, setup 0ms, collect 1.04s, tests 190ms, environment 2ms, prepare 441ms)
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> signtalk@0.3.0 build
+> tsc --noEmit && vite build && node scripts/build-sw.mjs
+
+vite v7.3.7 building client environment for production...
+transforming...
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 2082 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.62 kB │ gzip:   0.41 kB
+dist/assets/index-D6ZWnmmL.css   27.81 kB │ gzip:   7.07 kB
+dist/assets/index-CjgKhcCu.js     0.33 kB │ gzip:   0.24 kB
+dist/assets/web-B3DySxQP.js       0.36 kB │ gzip:   0.25 kB
+dist/assets/web-DXWEYvG1.js       0.84 kB │ gzip:   0.40 kB
+dist/assets/web-CJfUVW-3.js       1.25 kB │ gzip:   0.59 kB
+dist/assets/index-BATh-3Jl.js     1.35 kB │ gzip:   0.71 kB
+dist/assets/web-CRSRbEO2.js       1.68 kB │ gzip:   0.69 kB
+dist/assets/web-DAMDG_x1.js       8.72 kB │ gzip:   2.97 kB
+dist/assets/index-B_6ARwu6.js   428.85 kB │ gzip: 134.58 kB
+✓ built in 2.23s
+Offline shell: 46 assets, db0f24c3214093

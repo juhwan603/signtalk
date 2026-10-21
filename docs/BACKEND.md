@@ -1,10 +1,10 @@
-# OCR·Cloudflare 서버 설정
+# OCR·AI 번역 서버 설정 · v0.3.0
 
-학습 앱은 서버 없이 먼저 실행할 수 있습니다. 사진 OCR을 활성화하려면 본인 Cloudflare 계정과 Google Cloud Vision 프로젝트가 필요합니다. 현재 저장소에는 계정 자격증명이나 실제 Vision 키가 없습니다.
+실제 사진 인식과 자동 번역에는 본인의 Cloudflare 계정, Google Cloud Vision 키, Google Gemini API 키가 필요합니다. 소스와 APK에는 비밀키나 배포 서버 주소가 들어 있지 않습니다. 서버를 설정하지 않아도 직접 입력·개인 편집·단어장·학습·퀴즈·복습·백업은 사용할 수 있습니다.
 
-## 1. Cloudflare D1 준비
+## 1. D1 만들기 또는 기존 DB 유지하기
 
-프로젝트 루트에서 실행합니다.
+프로젝트 `signtalk` 폴더에서 실행합니다.
 
 ```bash
 npm ci
@@ -12,39 +12,118 @@ npx wrangler login
 npx wrangler d1 create signtalk-db
 ```
 
-출력된 `database_id`로 `wrangler.jsonc`의 `00000000-0000-0000-0000-000000000000`을 바꿉니다. 그런 다음 원격 DB를 초기화합니다.
+v0.2 서버가 이미 있다면 **새 DB를 만들지 말고 기존 database_id를 사용**하세요. `wrangler.jsonc`의 0으로 된 database_id를 실제 값으로 바꿉니다. 초기 파일을 다시 생성하거나 기존 마이그레이션을 고치지 말고 다음을 실행합니다.
 
 ```bash
 npm run db:remote
 ```
 
-`0001_initial.sql`은 스키마, `0002_catalog.sql`은 30개 간판 데이터입니다. 학습 데이터 원본 `src/data/signs.json`을 바꿨을 때는 신규 마이그레이션으로 배포해야 합니다. `node scripts/seed.mjs`는 초기 seed 파일을 재생성하는 개발용 명령이며, 이미 적용된 원격 마이그레이션이 자동으로 다시 실행되는 것은 아닙니다.
+- `0001_initial.sql`: 기존 스키마
+- `0002_catalog.sql`: 보존한 30개 간판
+- `0003_translation_usage.sql`: 새로운 번역 요청 횟수 테이블
 
-## 2. Vision 키를 서버에 저장
+새 마이그레이션은 일일 호출 카운터만 추가하고 이전 학습/카탈로그를 삭제하지 않습니다. 개인 단어장 원본과 수정 내용은 기기 로컬에 보관하므로 별도 서버 DB 마이그레이션 대상이 아닙니다.
 
-Google Cloud Console에서 자신의 프로젝트에 Cloud Vision API를 활성화하고 필요한 결제 설정을 완료합니다. 생성한 키는 가능한 범위에서 Cloud Vision API에만 제한합니다. 앱 소스·`.env`의 `VITE_` 변수·Git 커밋에 키를 넣지 않습니다.
+## 2. 키는 Worker secret으로만 저장
+
+Google Cloud에서 Cloud Vision API를 활성화하고, Gemini API를 사용할 수 있는 프로젝트와 API 키를 준비합니다. 필요한 결제·할당량 설정은 각 계정에서 확인하세요. 키는 관련 API로 제한하고 클라이언트에 넣지 않습니다.
 
 ```bash
 npx wrangler secret put GOOGLE_VISION_API_KEY
+npx wrangler secret put GEMINI_API_KEY
 ```
 
-입력 프롬프트에 키를 입력합니다. `wrangler.jsonc`에서 `OCR_ENABLED`를 `"true"`로 바꿉니다. `OCR_DAILY_LIMIT`의 초기값은 100입니다. 이는 앱 서버를 통한 **UTC 하루 전체 요청 시도 수**의 상한이며, provider 오류도 사용 시도로 계산합니다. 원하는 운영 한도로 조정하세요.
+각 명령의 입력 프롬프트에 해당 비밀키를 입력합니다. **`VITE_` 변수, 앱 설정, Android 리소스, Git에 비밀키를 넣지 마세요.**
 
-`RATE_LIMITER`는 IP 해시와 작업 종류 기준 분당 10회를 제한합니다. Cloudflare의 분산 Rate Limiting 특성상 이는 초과 호출 완화를 위한 장치이며, 전역 일일 상한은 D1의 원자적 SQL 카운터로 별도 적용합니다. 이미 노출된 Google 키로 다른 곳에서 호출하는 것까지 이 앱이 차단할 수는 없습니다.
+`wrangler.jsonc`의 vars를 설정합니다.
 
-## 3. 배포
+```json
+{
+  "OCR_ENABLED": "true",
+  "OCR_DAILY_LIMIT": "100",
+  "TRANSLATION_ENABLED": "true",
+  "TRANSLATION_DAILY_LIMIT": "100",
+  "TRANSLATION_MODEL": "gemini-3.5-flash-lite"
+}
+```
+
+모델 ID는 서버 설정입니다. 계정에서 사용 가능한 구조화 출력 지원 Gemini 모델로 바꿀 수 있습니다. 기본값은 공식 문서에서 확인한 `gemini-3.5-flash-lite`입니다. 실제 키를 통한 모델 이용 가능성·응답 품질은 이번 작업에서 확인하지 않았습니다.
+
+OCR과 번역은 각각 분당 IP 기준 제한과 D1 원자적 **UTC 하루 전체 호출 시도 상한**을 적용합니다. 외부 API 실패도 한도를 소비합니다. 앱 서버를 통하지 않는 다른 키 사용은 통제하지 않으므로 제공자 계정의 비용/할당량 설정도 함께 관리하세요. 현재 전역 상한은 작업별 100회이며 운영 상황에 맞게 조정합니다.
+
+## 3. 서버 배포 및 상태 확인
 
 ```bash
 npm run server:deploy
 ```
 
-Wrangler가 보여주는 실제 HTTPS 주소를 기록합니다. 이 명령은 연결한 계정에 배포를 수행하므로 계정과 D1 ID를 먼저 확인합니다. 웹 앱과 API가 같은 Worker 주소에서 동작합니다. 웹은 `VITE_API_BASE_URL`을 비워 같은 Origin의 `/api`를 사용합니다.
+출력된 HTTPS Worker 주소를 기록하고 브라우저에서 아래 주소를 확인합니다.
 
-기본 허용 Origin에는 Android의 `https://localhost`, 개발용 `http://localhost:5173`, `http://127.0.0.1:5173`가 포함되어 있습니다. 별도 웹 호스트를 쓸 때만 `ALLOWED_ORIGINS`에 정확한 Origin을 추가합니다. `*`를 사용하지 않습니다.
+```text
+https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/health
+```
 
-Android 빌드에는 `.env`의 `VITE_API_BASE_URL`에 Worker의 실제 공개 URL을 넣고 `npm run android:sync` 후 APK를 다시 빌드하세요.
+필수 설정이 있으면 `ocrConfigured`와 `translationConfigured`가 `true`입니다. 이 값은 설정 존재 여부이며, 실제 제공자 인증이나 할당량의 성공을 보장하지 않습니다. 실제 사진으로 전체 흐름을 확인해야 합니다.
 
-## 4. 로컬 개발
+웹과 API는 같은 Worker에서 동작합니다. CORS에는 Android의 `https://localhost`가 반드시 포함되어야 합니다. 개발용 localhost와 별도 웹 호스트는 정확한 Origin만 등록합니다. `*`는 사용하지 않습니다.
+
+## 4. Android에 서버 주소 반영
+
+프로젝트 루트에서 `.env.example`을 `.env`로 복사하고 **공개 주소만** 입력합니다.
+
+```dotenv
+VITE_API_BASE_URL=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev
+```
+
+그런 다음 웹 파일을 Android에 복사하고 새 APK를 빌드합니다.
+
+```powershell
+npm run android:sync
+cd android
+.\gradlew.bat assembleDebug
+```
+
+생성 위치: `android/app/build/outputs/apk/debug/app-debug.apk`. 제공 APK는 서버 주소가 비어 있으므로 외부 서비스를 사용하려면 이 단계로 다시 빌드해야 합니다. 새로운 PC의 디버그 키가 달라 설치 충돌이 생기면 [ANDROID.md](ANDROID.md)의 백업·복원 절차를 따르세요.
+
+## 5. 사용 흐름
+
+1. 앱 → **간판 번역** → 촬영 또는 사진 선택.
+2. 사진과 인식 문구 전송에 동의 → **사진 인식·자동 번역**.
+3. 한국어 원문 확인. 틀린 글자를 수정한 경우 새 문구로 번역을 다시 요청합니다.
+4. 저장한 개인 번역이 있으면 우선 사용하고, 정확히 일치하는 기본 간판은 원본 설명을 사용합니다. 그 외 새 문구만 AI로 자동 번역합니다.
+5. 영어/한국어 번역·단어 뜻·쉬운 설명·문화 해설을 확인·수정 후 **내 단어장에 저장**.
+6. 실패할 경우 원문은 유지됩니다. 직접 내용을 입력하거나 원문만 저장할 수 있습니다. 영어 뜻을 추가해야 학습 정답으로 쓰입니다.
+
+## API 계약
+
+| API | 요청/응답 | 보호 |
+|---|---|---|
+| `GET /api/health` | 설정 상태 | 키/계정 정보 미반환 |
+| `POST /api/ocr` | `{ image: JPEG data URL, consent: true }` → `{ text }` | 동의, 크기/JPEG, 15초 외부 timeout, OCR 호출 한도 |
+| `POST /api/translate` | `{ text: 한국어 1~500자, consent: true }` → `{ text, translation, provider, model }` | 동의, 요청 길이, 30초 외부 timeout, 별도 호출 한도, Zod 출력 검증 |
+| `GET /api/signs[/:id]` | 기본 카탈로그 | 기존 동작 유지 |
+| `POST/DELETE /api/session` | 익명 서버 세션 생성/삭제 | 30일 Bearer 토큰 해시 보관 |
+| `POST /api/progress` | 기본 간판 학습 | Bearer, 동시 수정 검사 |
+| `GET /api/reviews` | 서버 세션 복습 | Bearer |
+| `GET /api/missions` | 서버 세션 미션 | Bearer |
+| `POST /api/missions/progress` | 기본 간판 사진 확인 기록 | Bearer, 중복 방지 |
+
+`translation`은 `meaning`, `explanation`, `culture`의 `{ko,en}`, `vocabulary` 배열, `romanization`, `phrase`, `category`, `level`을 포함합니다. 앱은 OCR/번역 외의 개인 기록 API를 자동 호출하지 않습니다. 신규 개인 단어의 학습은 기기에서 처리하며 서버 세션과 자동 동기화하지 않습니다.
+
+Gemini REST `generationConfig.responseFormat.text`의 JSON Schema를 사용하고 응답은 다시 검증합니다. 잘린 출력, 빈 필수 해설, 차단/거절, 잘못된 JSON은 오류로 처리합니다. 간판의 문구는 번역 대상 데이터로 보내며 도구 호출이나 URL 실행은 제공하지 않습니다. AI 결과는 여전히 사용자의 내용 검토가 필요합니다.
+
+사진은 리사이즈·재인코딩 후 Vision에만 보내고, Gemini에는 인식/수정한 문자만 보냅니다. 앱 서버는 사진·원문·번역 결과를 로그나 D1/R2에 기록하지 않으며 호출 횟수만 저장합니다. Google 측 데이터 처리는 사용하는 서비스/계정의 약관이 적용됩니다.
+
+## 오류와 수동 대체
+
+- `NOT_CONFIGURED`, `OCR_DISABLED`, `TRANSLATION_DISABLED`: 서버 URL/키/활성화/DB/한도 바인딩 확인.
+- `RATE_LIMIT`, `DAILY_LIMIT`: 잠시 기다리거나 직접 입력.
+- `NO_TEXT`: 간판 부분 자르기, 재촬영, 직접 입력.
+- `OCR_UNAVAILABLE`, `TRANSLATION_UNAVAILABLE`: 제공자 오류/timeout. 사용자에게 내부 오류나 키는 반환하지 않음.
+- `INVALID_TRANSLATION`: 형식/필수 내용 불완전. 기존 원문을 유지하고 직접 작성.
+- `OFFLINE`, `NETWORK`: 연결 확인. 저장한 개인 단어는 오프라인 사용 가능.
+
+## 로컬 검증
 
 ```bash
 npm run build
@@ -52,41 +131,8 @@ npm run db:local
 npm run server:dev
 ```
 
-일반 PC에서 Worker는 보통 `http://localhost:8787`에 열립니다. 웹+API를 함께 확인하려면 이 주소를 사용합니다. Vite 화면을 따로 사용할 경우 `.env`에 `VITE_API_BASE_URL=http://localhost:8787`을 지정하고 다시 실행합니다. 이 로컬 주소는 실제 휴대전화용 APK에 넣지 않습니다.
+일반 PC에서 보통 `http://localhost:8787`로 열립니다. 로컬 키는 `.dev.vars.example`을 `.dev.vars`로 복사해 넣고 커밋하지 않습니다. 설정이 없는 상태에서는 비활성 오류 처리를 검증할 수 있습니다.
 
-로컬 OCR 테스트가 필요할 때만 `.dev.vars.example`을 `.dev.vars`로 복사하고 비밀 키를 넣습니다. `.dev.vars`는 Git 제외 파일입니다. 원격 Worker에는 로컬 `.dev.vars`가 자동 전송되지 않으며 `wrangler secret put`을 사용해야 합니다.
+이번 실행 환경은 `uv_interface_addresses` 시스템 호출 제한으로 Wrangler HTTP dev 서버 시작이 실패했습니다. **로컬 HTTP 통합 성공으로 표시하지 않습니다.** 실제 SQLite 테스트, D1 마이그레이션, 배포 dry-run은 별도로 통과했습니다. 일반 PC에서는 `npm run test:api:local`로 제공된 HTTP smoke 검사를 수행할 수 있습니다.
 
-`npm run test:api:local`은 로컬 D1을 초기화한 뒤 Worker HTTP 흐름을 검증합니다. 이번 실행 환경에서는 네트워크 인터페이스 조회 시스템 호출 제한으로 Wrangler dev가 시작되지 않았습니다. D1 로컬 마이그레이션, 실제 SQLite에 같은 SQL을 실행한 API 통합 테스트, Worker 배포 dry-run은 별도로 검증했습니다. 일반 PC에서 위 명령으로 재확인하세요.
-
-## API 계약
-
-| API | 인증 | 동작 |
-|---|---|---|
-| `GET /api/health` | 없음 | 서버 상태, OCR 설정 여부 |
-| `GET /api/signs` | 없음 | 등록 간판, `category`·`level` 필터 |
-| `GET /api/signs/:id` | 없음 | 간판 상세 |
-| `POST /api/ocr` | 전송 동의 + 사용량 제한 | `{image: JPEG data URL, consent: true}` → `{text}` |
-| `POST /api/session` | 사용량 제한 | 익명 30일 Bearer 토큰 발급 |
-| `POST /api/progress` | Bearer | `{signId, correct}`를 서버 규칙으로 반영 |
-| `GET /api/reviews` | Bearer | 현재 복습과 예정 복습 |
-| `GET /api/missions` | Bearer | 기록에서 계산한 미션 |
-| `POST /api/missions/progress` | Bearer | `{text, source}` 확인 기록 저장, 목표 카운트 직접 입력 금지 |
-| `DELETE /api/session` | Bearer | 해당 서버 세션의 학습·발견·토큰 삭제 |
-
-앱은 현재 OCR 이외의 개인 기록 API를 자동 호출하지 않습니다. 로컬 앱의 익명 ID만 알아도 서버 기록에 접근할 수 있는 구조가 아니며, 서버는 별도 토큰의 해시를 저장합니다. 향후 동기화 UI를 추가한다면 opt-in과 로컬/서버 삭제 정책, 만료된 세션의 보존·정리 정책까지 함께 완성해야 합니다.
-
-OCR 이미지는 JPEG 서명, JSON 크기, 동의 여부를 검사하고, 외부 호출에는 15초 timeout을 둡니다. 제공자 오류 본문·키를 클라이언트에 반환하지 않습니다. 원본 사진·OCR 텍스트를 애플리케이션 로그나 D1/R2에 저장하지 않습니다. 사용자가 도감을 저장할 때에는 기기 로컬에만 저장합니다. 선택한 사진은 Canvas에서 다시 인코딩해 원본 메타데이터를 전송하지 않습니다.
-
-## 오류 안내
-
-- `OCR_DISABLED`, `NOT_CONFIGURED`: 서비스 비활성 또는 필수 설정 누락
-- `INVALID_OCR_REQUEST`, `INVALID_IMAGE`, `TOO_LARGE`: 잘못된 사진·동의·크기
-- `RATE_LIMIT`, `DAILY_LIMIT`: 요청 한도 도달
-- `NO_TEXT`: 글자 없음 → 자르기·재촬영·직접 입력
-- `OCR_UNAVAILABLE`: 외부 API 오류 또는 timeout
-- `UNAUTHORIZED`: 개인 기록 API의 토큰 누락·잘못된 토큰·만료
-- `RETRY_CONFLICT`: 동시에 수정되어 변경 재시도 필요
-
-## R2 선택 확장
-
-공용 이미지가 많아지면 `SIGN_IMAGES` 이름으로 R2 binding을 추가할 수 있습니다. `/api/images/:id.svg`는 등록된 간판의 파일명만 제공하도록 구현되어 있습니다. 현재 학습 이미지는 앱 번들에서 읽으므로 R2는 기본 구성에 포함하지 않았고 실서비스 연동 검증도 하지 않았습니다. 개인 사진 업로드 저장소로 사용하지 않습니다.
+R2는 기존의 공용 간판 이미지 선택 확장만 유지합니다. 이 업데이트에는 자동 클라우드 단어장 동기화나 개인 사진 서버 저장을 추가하지 않았습니다.

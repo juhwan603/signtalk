@@ -53,7 +53,7 @@ export function Profile() {
           <span>{t('학습한 간판', 'Signs learned')}</span>
           <strong>
             {Object.keys(state.progress).length}
-            <small> / 30</small>
+            <small> / {signs.length}</small>
           </strong>
         </div>
         <div>
@@ -195,7 +195,7 @@ export function Profile() {
             if (
               confirm(
                 t(
-                  '학습, 도감 사진, 퀴즈, 설정을 모두 삭제할까요? 되돌릴 수 없어요.',
+                  '학습, 단어장 사진, 퀴즈, 설정을 모두 삭제할까요? 되돌릴 수 없어요.',
                   'Delete all local learning, photos, quizzes and settings? This cannot be undone.',
                 ),
               )

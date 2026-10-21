@@ -1866,3 +1866,231 @@ img {
     padding-top: 23px;
   }
 }
+
+/* v0.3: personal translation and accessible wordbook editing */
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+a.primary,
+a.soft-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.translation-steps {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.translation-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.translation-steps b {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e3eddf;
+  color: #284d3e;
+  width: 26px;
+  height: 26px;
+}
+.source-chip {
+  display: inline-block;
+  padding: 5px 9px;
+  border: 1px solid #cfd9cd;
+  color: #385447;
+  background: #eef3e9;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.source-chip.personal-source {
+  background: #fff4cf;
+  border-color: #e8d29b;
+  color: #685324;
+}
+.translation-fields {
+  display: grid;
+  gap: 18px;
+  margin: 18px 0;
+  min-width: 0;
+}
+.translation-fields label,
+.word-editor > label {
+  display: grid;
+  gap: 7px;
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+.translation-fields textarea,
+.translation-fields input,
+.word-editor > label textarea {
+  width: 100%;
+  min-width: 0;
+}
+.field-language {
+  display: flex;
+  gap: 8px;
+}
+.field-language button {
+  border: 1px solid #c6d2c7;
+  padding: 8px 18px;
+  border-radius: 9px;
+}
+.field-language button[aria-pressed='true'] {
+  background: #284d3e;
+  color: white;
+}
+.field-hint {
+  font-size: 0.78rem;
+  line-height: 1.7;
+  margin: 0;
+}
+.vocabulary-editor {
+  border: 1px solid #d9dfd4;
+  padding: 14px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.vocabulary-editor legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0 5px;
+}
+.vocabulary-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.vocabulary-input label {
+  font-size: 0.7rem;
+}
+.vocabulary-input button {
+  padding: 10px 8px;
+  min-height: 44px;
+}
+.form-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.extra-fields,
+.original-preview {
+  border-top: 1px solid #d9dfd4;
+  padding-top: 14px;
+}
+.extra-fields label {
+  margin-top: 14px;
+}
+.original-preview p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.word-editor {
+  display: grid;
+  gap: 16px;
+}
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  position: sticky;
+  bottom: 0;
+  background: #fffdf7;
+  padding: 12px 0;
+  z-index: 2;
+}
+.editor-actions > button {
+  flex: 1 1 140px;
+}
+.personal-sign-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  background: #254e3f;
+  color: #fffbdf;
+  font-weight: 700;
+  font-size: clamp(25px, 6vw, 44px);
+  min-height: 180px;
+  width: 100%;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+.personal-sign-art.detail-image {
+  height: auto;
+  border-radius: 14px;
+}
+.saved-sign-text {
+  font-size: clamp(20px, 4vw, 28px);
+  line-height: 1.5;
+  text-align: center;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.collection-card .collection-image {
+  min-height: 140px;
+}
+.collection-card .source-chip {
+  font-size: 0.65rem;
+}
+.collection-card small {
+  color: #526451;
+}
+.saved-note {
+  background: #e5efdf;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 0.85rem;
+}
+.simple-explanation {
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.detective-results,
+.word-editor,
+.modal-inner {
+  overflow-wrap: anywhere;
+}
+.mode-tabs {
+  overflow-x: auto;
+}
+.mode-tabs > button {
+  flex-shrink: 0;
+}
+@media (max-width: 520px) {
+  .page-title {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .translation-steps {
+    gap: 8px 12px;
+    font-size: 0.75rem;
+  }
+  .vocabulary-editor {
+    padding: 10px;
+  }
+  .form-columns {
+    grid-template-columns: 1fr;
+  }
+  .app-nav a span {
+    white-space: nowrap;
+  }
+  .editor-actions {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}

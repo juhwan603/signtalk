@@ -1,135 +1,123 @@
 import { useState } from 'react';
-import { Camera, Search, Trash2, BookOpen, ArrowRight } from 'lucide-react';
+import { Camera, Search, Trash2, BookOpen } from 'lucide-react';
 import { useApp } from './context';
-import { Empty, Modal, PageTitle, SignDetail, Speak } from './components';
-import type { CollectionEntry, Sign } from '../domain/types';
+import { Empty, Modal, PageTitle } from './components';
+import { WordEditor, SourceLabel } from './WordEditor';
+import { deleteWord } from '../domain/wordbook';
 export function Collection() {
-  const { state, signs, t, language, update } = useApp();
+  const { state, t, language, update, notify } = useApp();
   const [query, setQuery] = useState(''),
-    [selected, setSelected] = useState<CollectionEntry | null>(null),
-    [detail, setDetail] = useState<Sign | null>(null);
-  const items = state.collection.filter((c) => c.text.toLowerCase().includes(query.toLowerCase()));
+    [selectedId, setSelectedId] = useState<string | null>(null),
+    [busy, setBusy] = useState(false);
+  const selected = state.collection.find((c) => c.id === selectedId);
+  const items = state.collection.filter((c) =>
+    `${c.text} ${c.content?.meaning.en ?? ''} ${c.content?.meaning.ko ?? ''}`
+      .toLowerCase()
+      .includes(query.toLowerCase()),
+  );
   return (
     <>
       <PageTitle
-        kicker={t('발견을 모아, 나의 한국어로', 'YOUR OWN LITTLE FIELD GUIDE')}
-        title={t('나의 간판 도감', 'Your discoveries')}
+        kicker={t('내 설명으로 배우는 한국어', 'YOUR WORDS, YOUR WAY')}
+        title={t('내 단어장', 'My wordbook')}
         description={t(
-          '직접 발견하고 확인한 간판들을 모았어요.',
-          'A collection of signs you found, read, and made your own.',
+          '번역과 설명을 고치고, 저장한 간판으로 다시 학습해요.',
+          'Edit meanings in your own words, then learn and review your saved signs.',
         )}
         action={<span className="count-pill">{state.collection.length} / 100</span>}
       />
+      <div className="quick-actions">
+        <a className="primary" href="#translate">
+          <Camera size={18} />
+          {t('간판 촬영·번역', 'Translate a sign')}
+        </a>
+        <a className="soft-button" href="#learn/personal">
+          <BookOpen size={18} />
+          {t('단어장 학습', 'Study my words')}
+        </a>
+      </div>
       <div className="search-field">
         <Search size={19} />
         <input
-          aria-label={t('도감 검색', 'Search collection')}
-          placeholder={t('수집한 간판 검색', 'Search your discoveries')}
+          aria-label={t('단어장 검색', 'Search wordbook')}
+          placeholder={t('한국어 또는 영어 뜻 검색', 'Search Korean or English')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
       {!items.length ? (
         <Empty
-          symbol="🔎"
           title={
             query
-              ? t('일치하는 간판이 없어요', 'No matching discoveries')
-              : t('첫 발견을 기다리고 있어요', 'Your first discovery is waiting')
+              ? t('일치하는 단어가 없어요', 'No matching words')
+              : t('첫 간판을 저장해 보세요', 'Make your first word yours')
           }
           body={t(
-            '간판 탐정에서 사진을 읽거나 문구를 직접 입력하고 도감에 저장하세요.',
-            'Use the detective to read a photo or enter a sign, then save it here.',
+            '간판 번역에서 사진이나 직접 입력으로 단어를 추가하세요. 기본 학습 카드의 설명도 수정할 수 있어요.',
+            'Translate a photo or type a sign to add it. You can also edit any of the 30 learning cards.',
           )}
           action={
-            <button className="primary" onClick={() => (location.hash = 'detective')}>
-              <Camera size={18} />
-              {t('간판 찾으러 가기', 'Find a sign')}
-            </button>
+            <a className="primary" href="#translate">
+              {t('간판 번역 열기', 'Open sign translation')}
+            </a>
           }
         />
       ) : (
         <div className="collection-grid">
           {items.map((c) => (
-            <button className="collection-card" key={c.id} onClick={() => setSelected(c)}>
+            <button className="collection-card" key={c.id} onClick={() => setSelectedId(c.id)}>
               <div className="collection-image">
                 {c.photo ? (
                   <img src={c.photo} alt={c.text} />
                 ) : (
-                  <div className="text-sign">{c.text}</div>
+                  <span className="saved-sign-text">{c.text}</span>
                 )}
-                <span className="collection-type">
-                  {c.source === 'photo' ? <Camera size={15} /> : <BookOpen size={15} />}
-                </span>
               </div>
               <div>
+                <SourceLabel entry={c} />
                 <h3>{c.text}</h3>
                 <p>
-                  {new Date(c.createdAt).toLocaleDateString(language === 'ko' ? 'ko-KR' : 'en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                  })}{' '}
-                  <span>↗</span>
+                  {c.content?.meaning[language] ||
+                    c.content?.meaning.en ||
+                    t('뜻을 추가해 학습에 포함하세요', 'Add a meaning to start learning')}
                 </p>
+                <small>{t('눌러서 수정', 'Tap to edit')}</small>
               </div>
             </button>
           ))}
         </div>
       )}
       {selected && (
-        <Modal title={t('내가 찾은 간판', 'A sign you found')} close={() => setSelected(null)}>
-          {selected.photo && (
-            <img className="detail-image" src={selected.photo} alt={selected.text} />
-          )}
-          <div className="detail-title">
-            <h2>{selected.text}</h2>
-            <Speak text={selected.text} compact />
-          </div>
-          {selected.signIds.length ? (
-            signs
-              .filter((s) => selected.signIds.includes(s.id))
-              .map((s) => (
-                <button
-                  className="match-row"
-                  key={s.id}
-                  onClick={() => {
-                    setSelected(null);
-                    setDetail(s);
-                  }}
-                >
-                  <div>
-                    <strong>{s.text}</strong>
-                    <p>{s.meaning[language]}</p>
-                  </div>
-                  <ArrowRight size={18} />
-                </button>
-              ))
-          ) : (
-            <p>
-              {t(
-                '아직 사전에 없는 표현이에요. 원문을 저장했어요.',
-                'This expression is not in the dictionary yet. The original text is saved.',
-              )}
-            </p>
-          )}
+        <Modal title={t('내 단어 수정', 'Edit my word')} close={() => setSelectedId(null)}>
+          <WordEditor key={selected.id} entry={selected} onDone={() => setSelectedId(null)} />
           <button
+            disabled={busy}
             className="danger"
             onClick={() => {
-              if (confirm(t('이 간판을 도감에서 삭제할까요?', 'Delete this discovery?')))
-                void update((s) => ({
-                  ...s,
-                  collection: s.collection.filter((c) => c.id !== selected.id),
-                }))
-                  .then(() => setSelected(null))
-                  .catch(() => {});
+              if (
+                !confirm(
+                  t(
+                    '단어장에서 삭제할까요? 기본 간판은 원래 설명으로 돌아가고, 새 단어의 복습 기록은 삭제돼요.',
+                    'Remove this word? Original signs return to their default explanation. New words also lose their review history.',
+                  ),
+                )
+              )
+                return;
+              setBusy(true);
+              void update((s) => deleteWord(s, selected.id))
+                .then(() => {
+                  setSelectedId(null);
+                  notify('단어장에서 삭제했어요.', 'Removed from your wordbook.');
+                })
+                .catch(() => {})
+                .finally(() => setBusy(false));
             }}
           >
-            <Trash2 size={16} />
-            {t('도감에서 삭제', 'Remove discovery')}
+            <Trash2 size={17} />
+            {t('단어장에서 삭제', 'Delete word')}
           </button>
         </Modal>
       )}
-      {detail && <SignDetail sign={detail} close={() => setDetail(null)} />}
     </>
   );
 }

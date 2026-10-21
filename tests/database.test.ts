@@ -113,14 +113,40 @@ describe('database-backed API integration', () => {
     }
   });
   it('consumes translation budget on upstream failures without storing text', async () => {
-    const db = database(), env: Env = { DB: db.DB, RATE_LIMITER: { limit: async () => ({ success: true }) }, TRANSLATION_ENABLED: 'true', TRANSLATION_DAILY_LIMIT: '1', GEMINI_API_KEY: 'test' };
-    const request = () => new Request('https://test.example/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '새로운 간판', consent: true }) });
+    const db = database(),
+      env: Env = {
+        DB: db.DB,
+        RATE_LIMITER: { limit: async () => ({ success: true }) },
+        TRANSLATION_ENABLED: 'true',
+        TRANSLATION_DAILY_LIMIT: '1',
+        GEMINI_API_KEY: 'test',
+      };
+    const request = () =>
+      new Request('https://test.example/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: '새로운 간판', consent: true }),
+      });
     try {
-      expect((await handleRequest(request(), env, async () => new Response('down', { status: 503 }))).status).toBe(502);
-      expect((await handleRequest(request(), env, async () => { throw new Error('must not call'); })).status).toBe(429);
-      expect((await db.DB.prepare('SELECT requests FROM TranslationUsage').first() as any).requests).toBe(1);
-      expect((await db.DB.prepare('SELECT COUNT(*) AS n FROM Discoveries').first() as any).n).toBe(0);
-    } finally { db.close(); }
+      expect(
+        (await handleRequest(request(), env, async () => new Response('down', { status: 503 })))
+          .status,
+      ).toBe(502);
+      expect(
+        (
+          await handleRequest(request(), env, async () => {
+            throw new Error('must not call');
+          })
+        ).status,
+      ).toBe(429);
+      expect(
+        ((await db.DB.prepare('SELECT requests FROM TranslationUsage').first()) as any).requests,
+      ).toBe(1);
+      expect(
+        ((await db.DB.prepare('SELECT COUNT(*) AS n FROM Discoveries').first()) as any).n,
+      ).toBe(0);
+    } finally {
+      db.close();
+    }
   });
-
 });

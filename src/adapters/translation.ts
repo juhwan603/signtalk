@@ -3,13 +3,24 @@ export async function translateSign(text: string, consent: boolean) {
   if (!consent) throw new Error('CONSENT_REQUIRED');
   if (!navigator.onLine) throw new Error('OFFLINE');
   const base = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-  if (base && !/^https:\/\//.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) throw new Error('CONFIGURATION');
+  if (base && !/^https:\/\//.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base))
+    throw new Error('CONFIGURATION');
   let response: Response;
   try {
-    response = await fetch(`${base}/api/translate`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, consent: true }), signal: AbortSignal.timeout(35000) });
-  } catch { throw new Error('NETWORK'); }
-  const body = await response.json().catch(() => ({ error: 'NOT_CONFIGURED' }));
+    response = await fetch(`${base}/api/translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, consent: true }),
+      signal: AbortSignal.timeout(35000),
+    });
+  } catch {
+    throw new Error('NETWORK');
+  }
+  const body = (await response.json().catch(() => ({ error: 'NOT_CONFIGURED' }))) as {
+    text?: string;
+    error?: string;
+    translation?: unknown;
+  };
   if (!response.ok) throw new Error(body.error ?? 'TRANSLATION_UNAVAILABLE');
   if (body.text !== text.trim()) throw new Error('INVALID_TRANSLATION');
   const result = aiTranslationSchema.safeParse(body.translation);

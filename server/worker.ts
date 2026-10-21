@@ -200,6 +200,9 @@ async function translate(req: Request, env: Env, fetcher: typeof fetch) {
     .first();
   if (!use) throw new ApiError(429, 'DAILY_LIMIT');
   const schema = z.toJSONSchema(translationSchema);
+  // Gemini supports numeric enum; avoid Zod's anyOf/const for level.
+  schema.properties!.level = { type: 'integer', enum: [1, 2, 3] };
+  delete schema.$schema;
   let result: unknown;
   try {
     const response = await fetcher(
@@ -219,8 +222,7 @@ async function translate(req: Request, env: Env, fetcher: typeof fetch) {
             { role: 'user', parts: [{ text: JSON.stringify({ signText: request.data.text }) }] },
           ],
           generationConfig: {
-            responseMimeType: 'application/json',
-            responseJsonSchema: schema,
+            responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema } },
             maxOutputTokens: 5000,
           },
         }),

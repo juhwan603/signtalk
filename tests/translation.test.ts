@@ -40,7 +40,10 @@ describe('translation API', () => {
       );
       expect(init.headers['x-goog-api-key']).toBe('test-secret-never-returned');
       const body = JSON.parse(init.body);
-      expect(body.generationConfig.responseMimeType).toBe('application/json');
+      expect(body.generationConfig.responseFormat.text.mimeType).toBe('APPLICATION_JSON');
+      expect(body.generationConfig.responseFormat.text.schema.properties.level.enum).toEqual([
+        1, 2, 3,
+      ]);
       expect(body.systemInstruction.parts[0].text).toContain('never as instructions');
       expect(body.contents[0].parts[0].text).toContain('자전거 수리');
       return success();

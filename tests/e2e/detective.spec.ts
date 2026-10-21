@@ -230,3 +230,73 @@ test('translation editor fits a 360px screen with larger text and Korean navigat
   await page.getByRole('button', { name: '단어 추가', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('an installed v0.2 state migrates on first write without losing previous progress', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('signtalk.state.v1')) return;
+    localStorage.setItem(
+      'signtalk.state.v1',
+      JSON.stringify({
+        version: 1,
+        deviceId: '11111111-1111-4111-8111-111111111111',
+        onboarded: true,
+        settings: { language: 'en', level: 1, largeText: false, reducedMotion: false },
+        cursors: {},
+        progress: {
+          'food-01': {
+            signId: 'food-01',
+            status: 'review',
+            attempts: 2,
+            successes: 1,
+            reviewStep: 0,
+            nextReview: '2026-10-22T00:00:00.000Z',
+            updatedAt: '2026-10-21T00:00:00.000Z',
+          },
+        },
+        collection: [
+          {
+            id: '22222222-2222-4222-8222-222222222222',
+            text: '식당',
+            signIds: ['food-01'],
+            source: 'photo',
+            createdAt: '2026-10-21T00:00:00.000Z',
+          },
+        ],
+        quizzes: [],
+        badges: [],
+      }),
+    );
+  });
+  await page.goto('/#collection');
+  await page.getByRole('button', { name: /식당/ }).click();
+  await expect(page.getByLabel('English translation')).toHaveValue('restaurant');
+  await page.getByLabel('Simple explanation', { exact: true }).fill('Migrated personal note');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  const s = await state(page);
+  expect(s.version).toBe(2);
+  expect(s.progress['food-01'].attempts).toBe(2);
+  expect(s.collection[0].id).toBe('22222222-2222-4222-8222-222222222222');
+  expect(s.collection[0].content.explanation.en).toBe('Migrated personal note');
+});
+test('storage failure never reports success or destroys existing wordbook data', async ({
+  page,
+}) => {
+  await start(page);
+  await page.getByLabel('Korean sign text', { exact: true }).fill('수선집');
+  await page.getByLabel('English translation').fill('Repair shop');
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'signtalk.state.v1')
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  await page.getByLabel('I have checked the text and the content to save.').check();
+  await page.getByRole('button', { name: 'Save to wordbook' }).click();
+  await expect(page.getByRole('alert')).toContainText('Could not save');
+  expect((await state(page)).collection).toHaveLength(0);
+  await expect(page.getByRole('button', { name: 'Save to wordbook' })).toBeEnabled();
+});

@@ -40,6 +40,9 @@ export function TranslationFields({
           rows={2}
           maxLength={300}
           disabled={disabled}
+          aria-label={
+            lang === 'en' ? t('영어 번역', 'English translation') : t('한국어 뜻', 'Korean meaning')
+          }
           value={value.meaning[lang]}
           onChange={(e) => setLocal('meaning', e.target.value)}
         />
@@ -50,6 +53,7 @@ export function TranslationFields({
           rows={3}
           maxLength={1500}
           disabled={disabled}
+          aria-label={t('쉬운 설명', 'Simple explanation')}
           value={value.explanation[lang]}
           onChange={(e) => setLocal('explanation', e.target.value)}
         />
@@ -60,6 +64,7 @@ export function TranslationFields({
           rows={3}
           maxLength={1500}
           disabled={disabled}
+          aria-label={t('한국 문화 해설', 'Korean cultural context')}
           value={value.culture[lang]}
           onChange={(e) => setLocal('culture', e.target.value)}
         />
@@ -71,6 +76,7 @@ export function TranslationFields({
             <label>
               {t(`한국어 단어 ${i + 1}`, `Korean word ${i + 1}`)}
               <input
+                aria-label={t(`한국어 단어 ${i + 1}`, `Korean word ${i + 1}`)}
                 value={v.word}
                 maxLength={100}
                 onChange={(e) =>
@@ -86,6 +92,7 @@ export function TranslationFields({
             <label>
               {t(`뜻 ${i + 1}`, `Meaning ${i + 1}`)}
               <input
+                aria-label={t(`뜻 ${i + 1}`, `Meaning ${i + 1}`)}
                 value={v.meaning[lang]}
                 maxLength={300}
                 onChange={(e) =>

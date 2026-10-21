@@ -133,3 +133,22 @@ describe('personal wordbook', () => {
     expect(stateSchema.parse(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
 });
+
+it('does not allow blanking a curated answer and correctly labels translated legacy raw entries', () => {
+  expect(() => save(newState(), signs[0].text, blankTranslation())).toThrow('ENGLISH_REQUIRED');
+  let s = saveWord(
+    newState(),
+    { text: '자전거 수리', content: blankTranslation(), origin: 'manual', source: 'manual' },
+    signs,
+  );
+  s = save(s);
+  expect(s.collection[0].origin).toBe('ai');
+  expect(s.collection[0].original).toEqual(content());
+});
+it('uses four distinct meanings even after users create synonymous translations', () => {
+  const custom = [signs[0], { ...signs[1], meaning: signs[0].meaning }, ...signs.slice(2)];
+  for (const q of makeQuiz([custom[0]], custom)) {
+    const meanings = q.options.map((id) => custom.find((s) => s.id === id)!.meaning.en);
+    expect(new Set(meanings).size).toBe(4);
+  }
+});

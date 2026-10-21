@@ -57,6 +57,7 @@ export function saveWord(
   if (!previous && state.collection.length >= 100) throw new Error('COLLECTION_FULL');
   const curated = base.find((s) => normalize(s.text) === norm);
   const content = translationSchema.parse(input.content);
+  if (curated && !content.meaning.en) throw new Error('ENGLISH_REQUIRED');
   // Existing IDs keep their learning/review history. Never overwrite a stored AI baseline.
   const entry: CollectionEntry = {
     id: previous?.id ?? crypto.randomUUID(),
@@ -66,10 +67,19 @@ export function saveWord(
     createdAt: previous?.createdAt ?? now.toISOString(),
     updatedAt: now.toISOString(),
     content,
-    origin: curated ? 'curated' : (previous?.origin ?? input.origin),
+    origin: curated
+      ? 'curated'
+      : previous?.content?.meaning.en
+        ? (previous.origin ?? input.origin)
+        : input.origin,
     ...(curated ? { baseSignId: curated.id } : {}),
     ...(!curated
-      ? { original: previous?.original ?? input.original ?? structuredClone(content) }
+      ? {
+          original:
+            (previous?.content?.meaning.en ? previous.original : undefined) ??
+            input.original ??
+            structuredClone(content),
+        }
       : {}),
     ...((input.photo ?? previous?.photo) ? { photo: input.photo ?? previous?.photo } : {}),
   };

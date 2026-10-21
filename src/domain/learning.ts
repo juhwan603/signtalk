@@ -57,25 +57,31 @@ export function makeQuiz(
   all: readonly Sign[],
   random = Math.random,
 ): Question[] {
-  if (all.length < 4) return [];
   return shuffle(learned, random)
     .slice(0, 5)
-    .map((s) => ({
-      signId: s.id,
-      correctId: s.id,
-      options: shuffle(
-        [
-          s.id,
-          ...shuffle(
-            all.filter((x) => x.id !== s.id && x.meaning.en !== s.meaning.en),
-            random,
-          )
-            .slice(0, 3)
-            .map((x) => x.id),
-        ],
-        random,
-      ),
-    }));
+    .flatMap((s) => {
+      const en = new Set([normalize(s.meaning.en)]),
+        ko = new Set([normalize(s.meaning.ko || s.meaning.en)]);
+      const distractors = shuffle(all, random)
+        .filter((x) => {
+          const e = normalize(x.meaning.en),
+            k = normalize(x.meaning.ko || x.meaning.en);
+          if (x.id === s.id || !e || en.has(e) || ko.has(k)) return false;
+          en.add(e);
+          ko.add(k);
+          return true;
+        })
+        .slice(0, 3);
+      return distractors.length === 3
+        ? [
+            {
+              signId: s.id,
+              correctId: s.id,
+              options: shuffle([s.id, ...distractors.map((x) => x.id)], random),
+            },
+          ]
+        : [];
+    });
 }
 export function matchSigns(text: string, all: readonly Sign[]): Sign[] {
   const clean = normalize(text);

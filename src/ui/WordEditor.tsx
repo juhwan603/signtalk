@@ -95,6 +95,7 @@ export function WordEditor({
         <textarea
           maxLength={500}
           rows={2}
+          aria-label={t('간판의 한국어', 'Korean sign text')}
           value={text}
           disabled={busy || !!baseSign}
           onChange={(e) => setText(e.target.value)}

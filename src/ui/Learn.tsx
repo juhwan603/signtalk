@@ -24,7 +24,9 @@ export function Learn() {
   const start = useRef<{ x: number; y: number } | null>(null),
     swiped = useRef(false),
     lock = useRef(false);
-  const due = dueReviews(state.progress, now).map((p) => p.signId);
+  const due = dueReviews(state.progress, now)
+    .map((p) => p.signId)
+    .filter((id) => signs.some((s) => s.id === id));
   const deck = useMemo(
     () =>
       signs.filter(
